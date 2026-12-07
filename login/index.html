@@ -76,13 +76,6 @@
           <span class="btn-text">Sign In</span>
           <span class="btn-loader" aria-hidden="true"></span>
         </button>
-
-        <div class="divider"><span>or</span></div>
-
-        <button type="button" class="btn-outline" id="goOtpLogin">
-          <svg class="btn-icon" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 12h-2v-2h2v2zm0-4h-2V6h2v4z"/></svg>
-          Login with OTP
-        </button>
       </form>
 
       <p class="card-footer">
@@ -260,59 +253,6 @@
 
       <p class="card-footer">
         Remember your password? <button type="button" class="link-btn" id="goLoginFromForgot">Sign In</button>
-      </p>
-    </section>
-
-    <!-- ==================== OTP LOGIN FORM ==================== -->
-    <section class="auth-card" id="otpLoginCard" aria-label="OTP login form">
-      <div class="card-header">
-        <button type="button" class="back-btn" id="otpLoginBack" aria-label="Go back to login">
-          <svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20v-2z"/></svg>
-        </button>
-        <div class="logo-icon" aria-hidden="true">
-          <svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="22" stroke="url(#grad4)" stroke-width="3"/><rect x="14" y="18" width="20" height="14" rx="3" stroke="url(#grad4)" stroke-width="2.5"/><circle cx="20" cy="25" r="2" fill="url(#grad4)"/><circle cx="28" cy="25" r="2" fill="url(#grad4)"/><defs><linearGradient id="grad4" x1="0" y1="0" x2="48" y2="48"><stop stop-color="#43E97B"/><stop offset="1" stop-color="#38F9D7"/></linearGradient></defs></svg>
-        </div>
-        <h1>OTP Login</h1>
-        <p class="subtitle">Enter your email to receive a one-time code</p>
-      </div>
-
-      <form id="otpLoginForm" class="auth-form" novalidate>
-        <div class="input-group" id="otpLoginEmailGroup">
-          <label for="otpLoginEmail">Email Address</label>
-          <div class="input-wrapper">
-            <svg class="input-icon" viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
-            <input type="email" id="otpLoginEmail" placeholder="name@example.com" autocomplete="email" required />
-          </div>
-          <span class="error-msg" id="otpLoginEmailError"></span>
-        </div>
-
-        <div class="otp-section" id="otpLoginOtpSection">
-          <div class="input-group">
-            <label>One-Time Password</label>
-            <div class="otp-row">
-              <button type="button" class="btn-send-otp" id="otpLoginSendOtp">Send OTP</button>
-            </div>
-            <div class="otp-inputs" id="otpLoginOtpInputs">
-              <input type="text" maxlength="1" class="otp-box" data-index="0" aria-label="OTP digit 1" inputmode="numeric" />
-              <input type="text" maxlength="1" class="otp-box" data-index="1" aria-label="OTP digit 2" inputmode="numeric" />
-              <input type="text" maxlength="1" class="otp-box" data-index="2" aria-label="OTP digit 3" inputmode="numeric" />
-              <input type="text" maxlength="1" class="otp-box" data-index="3" aria-label="OTP digit 4" inputmode="numeric" />
-              <input type="text" maxlength="1" class="otp-box" data-index="4" aria-label="OTP digit 5" inputmode="numeric" />
-              <input type="text" maxlength="1" class="otp-box" data-index="5" aria-label="OTP digit 6" inputmode="numeric" />
-            </div>
-            <span class="error-msg" id="otpLoginOtpError"></span>
-            <div class="otp-timer" id="otpLoginOtpTimer"></div>
-          </div>
-        </div>
-
-        <button type="submit" class="btn-primary" id="otpLoginSubmitBtn">
-          <span class="btn-text">Verify & Login</span>
-          <span class="btn-loader" aria-hidden="true"></span>
-        </button>
-      </form>
-
-      <p class="card-footer">
-        Back to <button type="button" class="link-btn" id="goLoginFromOtp">Sign In</button>
       </p>
     </section>
 

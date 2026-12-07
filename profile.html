@@ -14,13 +14,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <!-- Instant Auth Route Guard: Website always starts with Login -->
-  <script>
-    if (!localStorage.getItem('gg_user')) {
-      window.location.replace('login.html?redirect=profile.html');
-    }
-  </script>
-
   <!-- Custom Stylesheet -->
   <link rel="stylesheet" href="css/styles.css?v=2.1.0">
   <link rel="stylesheet" href="css/ecommerce.css?v=2.1.0">
@@ -119,26 +112,6 @@
         <i class="fa-brands fa-youtube" style="color: #ff0000;"></i>
         <span>Official Verified Creator Profile</span>
       </div>
-    </div>
-
-    <!-- SUPER ADMIN DASHBOARD BANNER (Visible only for ggokuljourney2@gmail.com) -->
-    <div id="superAdminProfileBanner" style="display: none; background: rgba(220, 38, 38, 0.12); border: 1px solid rgba(220, 38, 38, 0.4); border-radius: var(--radius-md); padding: 18px 24px; margin-bottom: 24px; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
-      <div style="display: flex; align-items: center; gap: 14px;">
-        <div style="width: 44px; height: 44px; border-radius: 50%; background: var(--accent-red); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.3rem;">
-          <i class="fa-solid fa-crown"></i>
-        </div>
-        <div>
-          <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--text-primary); margin-bottom: 2px;">
-            Super Admin Portal Active (ggokuljourney2@gmail.com)
-          </h3>
-          <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 0;">
-            Manage customer orders, update supply chain stages, and manage product inventory.
-          </p>
-        </div>
-      </div>
-      <a href="admin.html" class="btn btn-primary btn-sm">
-        <i class="fa-solid fa-gauge-high"></i> Open Admin Hub
-      </a>
     </div>
 
 
@@ -713,7 +686,7 @@
       <div class="footer-bottom">
         <div>&copy; 2026 GG Creation. All rights reserved. Handcrafted with passion.</div>
         <div style="display: flex; gap: 16px;">
-          <a href="login.html" style="color: var(--text-muted);"><i class="fa-solid fa-lock"></i> Creator Login</a>
+          <a href="login.html" style="color: var(--text-muted);"><i class="fa-solid fa-lock"></i> Member Login</a>
           <a href="signup.html" style="color: var(--text-muted);"><i class="fa-solid fa-user-plus"></i> Join Community</a>
         </div>
       </div>
@@ -970,7 +943,7 @@
 
     // Initialize saved data if present & fetch live from Firestore
     document.addEventListener('DOMContentLoaded', () => {
-      const user = (typeof getAuthUser === 'function') ? getAuthUser() : JSON.parse(localStorage.getItem('gg_user') || 'null');
+      const user = (typeof getAuthUser === 'function') ? getAuthUser() : JSON.parse(localStorage.getItem('userProfile') || 'null');
       const savedChannel = JSON.parse(localStorage.getItem('gg_channel_data') || 'null');
       
       if (savedChannel) {
@@ -986,13 +959,6 @@
           const avatarImg = document.getElementById('channelAvatarDisplay');
           if (avatarImg) avatarImg.src = user.avatar;
         }
-      }
-
-      // Check Super Admin status
-      if (user) {
-        const isSuper = window.isSuperAdmin ? window.isSuperAdmin(user) : (user.email && user.email.toLowerCase().trim() === 'ggokuljourney2@gmail.com');
-        const adminBanner = document.getElementById('superAdminProfileBanner');
-        if (adminBanner) adminBanner.style.display = isSuper ? 'flex' : 'none';
       }
 
       // Live fetch from Cloud Firestore

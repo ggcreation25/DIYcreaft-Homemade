@@ -62,7 +62,7 @@
   <main class="auth-wrapper">
     <div class="auth-card" id="authCard">
 
-      <!-- 1. ALREADY LOGGED IN VIEW (Hidden by default, shown if user is logged in) -->
+      <!-- 1. ALREADY LOGGED IN VIEW -->
       <div id="alreadyLoggedInState" style="display: none;">
         <div class="auth-header">
           <div class="badge badge-spent-time" style="margin-bottom: 8px;">
@@ -79,7 +79,10 @@
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 10px;">
-          <a href="projects.html" class="btn btn-primary" style="width: 100%;">
+          <a href="index.html" class="btn btn-primary" style="width: 100%;">
+            <i class="fa-solid fa-house"></i> Go to Dashboard
+          </a>
+          <a href="projects.html" class="btn btn-secondary" style="width: 100%;">
             <i class="fa-solid fa-layer-group"></i> Browse DIY Projects
           </a>
           <button type="button" class="btn btn-secondary" style="width: 100%; color: #ef4444;" onclick="handleSwitchAccount()">
@@ -95,11 +98,10 @@
             <i class="fa-solid fa-shield-halved"></i> Secure Account Access
           </div>
           <h1 class="auth-title">Account <span>Sign In</span></h1>
-          <p class="auth-subtitle">Sign in to your GG Creation account to access saved DIY projects & bills.</p>
+          <p class="auth-subtitle">Sign in to your GG Creation account to access saved DIY projects &amp; bills.</p>
         </div>
 
-        <!-- Main Email/Password Form -->
-        <form id="loginForm" onsubmit="event.preventDefault(); handleEmailPasswordLogin();" novalidate>
+        <form id="loginForm" onsubmit="event.preventDefault(); handleUserLogin();" novalidate>
           <div class="form-group" id="loginEmailGroup">
             <label class="form-label" for="loginGmail">Email Address *</label>
             <input type="email" id="loginGmail" class="form-input" placeholder="name@example.com" autocomplete="email" required>
@@ -110,16 +112,16 @@
             <label class="form-label" for="loginPassword">Password *</label>
             <div class="password-input-wrap">
               <input type="password" id="loginPassword" class="form-input" placeholder="Enter your password" autocomplete="current-password" required>
-              <button type="button" class="toggle-password-btn" id="togglePasswordBtn" aria-label="Toggle password visibility" onclick="togglePasswordVisibility('loginPassword', this)">
+              <button type="button" class="toggle-password-btn" aria-label="Toggle password visibility" onclick="togglePasswordVisibility('loginPassword', this)">
                 <i class="fa-regular fa-eye"></i>
               </button>
             </div>
-            <span class="form-error-msg" id="loginPasswordError">Please enter your password (min 6 characters)</span>
+            <span class="form-error-msg" id="loginPasswordError">Please enter your password</span>
           </div>
 
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; font-size: 0.88rem;">
-            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-secondary);">
-              <input type="checkbox" id="rememberMe"> Remember Me
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; font-size: 0.85rem;">
+            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text-secondary);">
+              <input type="checkbox" id="rememberMe" checked> Remember Me
             </label>
             <a href="#" style="color: var(--accent-red); font-weight: 500;" onclick="openForgotPasswordModal(event)">Forgot Password?</a>
           </div>
@@ -127,56 +129,10 @@
           <button type="submit" class="btn btn-primary" id="loginSubmitBtn" style="width: 100%;">
             <i class="fa-solid fa-right-to-bracket"></i> Sign In
           </button>
-
         </form>
-
-        <div class="auth-divider">
-          <span>or sign in with</span>
-        </div>
-
-        <!-- Google & OTP Sign-in -->
-        <div style="display: flex; flex-direction: column; gap: 10px;">
-          <button type="button" class="btn-google-login" onclick="handleGoogleSignIn()">
-            <svg class="google-icon-svg" viewBox="0 0 24 24">
-              <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.9C6.2 7.3 8.9 5 12 5z"/>
-              <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.9z"/>
-              <path fill="#FBBC05" d="M5.3 14.7c-.2-.7-.4-1.5-.4-2.7 0-1.1.1-2 .4-2.7L1.6 6.4C.6 8.3 0 10.1 0 12s.6 3.7 1.6 5.6l3.7-2.9z"/>
-              <path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.3-6.7-5.3L1.6 16c1.9 3.8 5.8 7 10.4 7z"/>
-            </svg>
-            Sign in with Google
-          </button>
-
-          <button type="button" class="btn btn-secondary btn-sm" onclick="toggleOtpMode()" id="otpToggleBtn" style="width: 100%;">
-            <i class="fa-solid fa-shield-halved"></i> Login with OTP Code
-          </button>
-        </div>
-
-        <!-- OTP Login Box (Collapsed by default) -->
-        <div id="otpLoginSection" style="display: none; margin-top: 18px; padding-top: 18px; border-top: 1px dashed var(--border-color);">
-          <div style="font-size: 0.88rem; font-weight: 600; margin-bottom: 8px; color: var(--text-primary);">
-            Enter 6-Digit Email Verification Code:
-          </div>
-          <div class="otp-input-row" id="otpInputsRow">
-            <input type="text" maxlength="1" class="otp-box-digit" data-idx="0" inputmode="numeric" placeholder="•">
-            <input type="text" maxlength="1" class="otp-box-digit" data-idx="1" inputmode="numeric" placeholder="•">
-            <input type="text" maxlength="1" class="otp-box-digit" data-idx="2" inputmode="numeric" placeholder="•">
-            <input type="text" maxlength="1" class="otp-box-digit" data-idx="3" inputmode="numeric" placeholder="•">
-            <input type="text" maxlength="1" class="otp-box-digit" data-idx="4" inputmode="numeric" placeholder="•">
-            <input type="text" maxlength="1" class="otp-box-digit" data-idx="5" inputmode="numeric" placeholder="•">
-          </div>
-          <button type="button" class="btn btn-primary btn-sm" style="width: 100%;" onclick="handleVerifyOtpLogin()">
-            <i class="fa-solid fa-check"></i> Verify & Sign In
-          </button>
-        </div>
 
         <div class="auth-footer">
           Don't have an account? <a href="signup.html">Create an Account (Sign Up)</a>
-        </div>
-
-        <div style="margin-top: 20px; text-align: center; border-top: 1px solid var(--border-color); padding-top: 16px;">
-          <span style="font-size: 0.82rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px;">
-            <i class="fa-solid fa-shield-halved" style="color: var(--accent-red);"></i> GG Creation Official Portal • Sign In to Enter
-          </span>
         </div>
       </div>
 
@@ -185,512 +141,151 @@
 
   <!-- FORGOT PASSWORD MODAL -->
   <div class="modal-backdrop" id="forgotPasswordModal">
-    <div class="modal-content" style="max-width: 440px;">
+    <div class="modal-card">
       <div class="modal-header">
-        <h3 class="modal-title" style="display: flex; align-items: center; gap: 8px;">
-          <i class="fa-solid fa-key" style="color: var(--accent-red);"></i> Reset Password
-        </h3>
-        <button class="modal-close-btn" onclick="closeForgotPasswordModal()">&times;</button>
+        <h3 class="modal-title"><i class="fa-solid fa-key" style="color: var(--accent-red);"></i> Reset Password</h3>
+        <button class="modal-close" onclick="closeForgotPasswordModal()">&times;</button>
       </div>
       <div class="modal-body">
-        <p style="font-size: 0.92rem; color: var(--text-secondary); margin-bottom: 18px;">
-          Enter your registered email address. We will send a secure password reset link directly to your inbox.
+        <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 16px;">
+          Enter the email address associated with your account and we'll send password reset instructions.
         </p>
-        <div class="form-group">
-          <label class="form-label" for="forgotEmailInput">Email Address</label>
-          <input type="email" id="forgotEmailInput" class="form-input" placeholder="name@example.com">
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="closeForgotPasswordModal()">Cancel</button>
-        <button type="button" class="btn btn-primary btn-sm" onclick="handleSendPasswordReset()">
-          <i class="fa-solid fa-paper-plane"></i> Send Reset Link
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- GOOGLE DOMAIN AUTHORIZATION HELP MODAL -->
-  <div class="modal-backdrop" id="domainAuthModal">
-    <div class="modal-content" style="max-width: 520px;">
-      <div class="modal-header">
-        <h3 class="modal-title" style="display: flex; align-items: center; gap: 8px; color: #f59e0b;">
-          <i class="fa-brands fa-google"></i> Google Sign-In: Domain Setup
-        </h3>
-        <button class="modal-close-btn" onclick="closeDomainAuthModal()">&times;</button>
-      </div>
-      <div class="modal-body" style="font-size: 0.92rem; line-height: 1.6; color: var(--text-secondary);">
-        <div style="background: rgba(245, 158, 11, 0.1); border-left: 4px solid #f59e0b; padding: 12px 14px; border-radius: 4px; margin-bottom: 16px; color: var(--text-primary);">
-          <strong>Firebase Notice:</strong> <span id="domainAuthReasonText">This domain is not authorized for OAuth operations in your Firebase project.</span>
-        </div>
-
-        <div style="margin-bottom: 14px;">
-          <strong style="color: var(--text-primary);"><i class="fa-solid fa-bolt" style="color: #10b981;"></i> Option 1: Instant Local Fix</strong>
-          <p style="margin: 4px 0 8px;">
-            If you are opening from <code>127.0.0.1</code>, simply open the URL using <strong style="color: #10b981;">http://localhost:5500</strong> instead! Firebase has <code>localhost</code> whitelisted by default.
-          </p>
-        </div>
-
-        <div style="margin-bottom: 16px;">
-          <strong style="color: var(--text-primary);"><i class="fa-solid fa-gear" style="color: var(--accent-red);"></i> Option 2: Add Domain in Firebase Console</strong>
-          <ol style="padding-left: 20px; margin: 6px 0;">
-            <li>Open <a href="https://console.firebase.google.com/project/login-page-f8c8b/authentication/settings" target="_blank" style="color: var(--accent-red); font-weight: 600; text-decoration: underline;">Firebase Console Auth Settings <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.75rem;"></i></a></li>
-            <li>Scroll down to <strong>Authorized domains</strong> &rarr; Click <strong>Add domain</strong></li>
-            <li>Add: <code id="detectedDomainCode">127.0.0.1</code> (or your domain e.g. <code>ggcreation25.github.io</code>)</li>
-            <li>Click <strong>Save</strong> and reload the page.</li>
-          </ol>
-        </div>
-
-        <div style="background: var(--bg-secondary); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
-          <span style="font-size: 0.85rem; color: var(--text-muted);"><i class="fa-solid fa-shield-halved" style="color: #10b981;"></i> You can also sign in directly using <strong>Email/Password</strong> or <strong>Auto-Fill Admin Credentials</strong> with no domain restrictions!</span>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="closeDomainAuthModal()">Close</button>
-        <button type="button" class="btn btn-primary btn-sm" onclick="fillAdminCredentials(); closeDomainAuthModal();">
-          <i class="fa-solid fa-crown"></i> Use Super Admin Login
-        </button>
+        <form onsubmit="event.preventDefault(); handleSendPasswordReset();">
+          <div class="form-group">
+            <label class="form-label" for="forgotEmailInput">Registered Email Address</label>
+            <input type="email" id="forgotEmailInput" class="form-input" placeholder="name@example.com" required>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%;">
+            <i class="fa-solid fa-paper-plane"></i> Send Reset Link
+          </button>
+        </form>
       </div>
     </div>
   </div>
 
-  <!-- Firebase SDKs (Compat for maximum browser compatibility) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script src="login/firebase-config.js"></script>
-
-  <!-- Core App Scripts -->
+  <!-- Main scripts -->
   <script src="js/main.js"></script>
-  <script src="js/firestore-sync.js"></script>
-
   <script>
+    const API_BASE = (window.location.port === '3000') ? '' : 'http://localhost:3000';
     document.addEventListener('DOMContentLoaded', () => {
-      checkExistingSession();
-      loadRememberedEmail();
-      initOtpInputs();
+      const token = localStorage.getItem('userToken');
+      if (token) {
+        fetch(API_BASE + '/api/user/verify', {
+          headers: { Authorization: 'Bearer ' + token }
+        })
+          .then(res => (res.ok ? res.json() : null))
+          .then(data => {
+            if (data && data.authenticated && data.role === 'user' && data.user) {
+              localStorage.setItem('userProfile', JSON.stringify(data.user));
+              showAlreadyLoggedIn(data.user);
+            } else {
+              localStorage.removeItem('userToken');
+              localStorage.removeItem('userProfile');
+            }
+          })
+          .catch(() => {});
+      }
     });
 
-    /**
-     * If user is already logged in, show the active session card
-     */
-    function checkExistingSession() {
-      const user = getAuthUser();
-      const alreadyLoggedEl = document.getElementById('alreadyLoggedInState');
-      const formEl = document.getElementById('loginFormState');
-
-      if (user && alreadyLoggedEl && formEl) {
-        document.getElementById('activeUserName').textContent = user.name || 'Member';
-        document.getElementById('activeUserTitle').textContent = user.name || 'Member Account';
-        document.getElementById('activeUserEmail').textContent = user.email || '';
-        if (user.avatar) {
-          document.getElementById('activeUserAvatar').src = user.avatar;
-        }
-        alreadyLoggedEl.style.display = 'block';
-        formEl.style.display = 'none';
+    function showAlreadyLoggedIn(user) {
+      document.getElementById('loginFormState').style.display = 'none';
+      document.getElementById('alreadyLoggedInState').style.display = 'block';
+      document.getElementById('activeUserName').textContent = user.name || 'Creator';
+      document.getElementById('activeUserTitle').textContent = user.name || 'Account Member';
+      document.getElementById('activeUserEmail').textContent = user.email || '';
+      if (user.avatar) {
+        document.getElementById('activeUserAvatar').src = user.avatar;
       }
     }
 
-    function handleSwitchAccount() {
+    async function handleSwitchAccount() {
+      const token = localStorage.getItem('userToken');
+      try {
+        await fetch(API_BASE + '/api/user/logout', {
+          method: 'POST',
+          headers: token ? { Authorization: 'Bearer ' + token } : {}
+        });
+      } catch (e) {}
+      localStorage.removeItem('userToken');
+      localStorage.removeItem('userProfile');
       document.getElementById('alreadyLoggedInState').style.display = 'none';
       document.getElementById('loginFormState').style.display = 'block';
+      initAuthState();
+      showToast('Signed out. Enter another account below.', 'info');
     }
 
-    function loadRememberedEmail() {
-      const remembered = localStorage.getItem('gg_remembered_email');
-      const emailInput = document.getElementById('loginGmail');
-      if (remembered && emailInput) {
-        emailInput.value = remembered;
-        const rememberCheckbox = document.getElementById('rememberMe');
-        if (rememberCheckbox) rememberCheckbox.checked = true;
-      }
-    }
-
-    /**
-     * Password Visibility Toggle
-     */
     function togglePasswordVisibility(inputId, btnEl) {
       const input = document.getElementById(inputId);
       if (!input) return;
       const icon = btnEl.querySelector('i');
       if (input.type === 'password') {
         input.type = 'text';
-        if (icon) {
-          icon.className = 'fa-regular fa-eye-slash';
-        }
+        if (icon) icon.className = 'fa-regular fa-eye-slash';
       } else {
         input.type = 'password';
-        if (icon) {
-          icon.className = 'fa-regular fa-eye';
-        }
+        if (icon) icon.className = 'fa-regular fa-eye';
       }
     }
 
-    /**
-     * Email & Password Sign In (Real Firebase Authentication & Firestore Sync)
-     */
-    async function handleEmailPasswordLogin() {
+    async function handleUserLogin() {
       const emailInput = document.getElementById('loginGmail');
-      const passwordInput = document.getElementById('loginPassword');
-      const rememberCheckbox = document.getElementById('rememberMe');
+      const passInput = document.getElementById('loginPassword');
       const submitBtn = document.getElementById('loginSubmitBtn');
 
       const email = emailInput.value.trim();
-      const password = passwordInput.value.trim();
+      const password = passInput.value.trim();
 
-      // Reset error states
       document.getElementById('loginEmailGroup').classList.remove('has-error');
       document.getElementById('loginPasswordGroup').classList.remove('has-error');
 
+      let hasError = false;
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         document.getElementById('loginEmailGroup').classList.add('has-error');
         emailInput.focus();
-        showToast('Please enter a valid email address.', 'error');
-        return;
+        hasError = true;
       }
-
-      if (!password || password.length < 6) {
+      if (!password) {
         document.getElementById('loginPasswordGroup').classList.add('has-error');
-        passwordInput.focus();
-        showToast('Password must be at least 6 characters.', 'error');
-        return;
+        if (!hasError) passInput.focus();
+        hasError = true;
       }
+      if (hasError) return;
 
-      // Save or remove remembered email
-      if (rememberCheckbox && rememberCheckbox.checked) {
-        localStorage.setItem('gg_remembered_email', email);
-      } else {
-        localStorage.removeItem('gg_remembered_email');
-      }
-
-      // Button loading state
-      const originalText = submitBtn.innerHTML;
-      submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Signing in...';
+      submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Signing In...';
       submitBtn.disabled = true;
 
-      if (typeof firebase !== 'undefined' && window.auth && window.auth.signInWithEmailAndPassword) {
-        try {
-          const cred = await window.auth.signInWithEmailAndPassword(email, password);
-          const fbUser = cred.user;
+      try {
+        const res = await fetch(API_BASE + '/api/user/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json().catch(() => ({}));
 
-          const isSuperAdminUser = fbUser.email && fbUser.email.toLowerCase().trim() === 'ggokuljourney2@gmail.com';
-          let userData = {
-            uid: fbUser.uid,
-            name: isSuperAdminUser ? 'Gokul (Super Admin)' : (fbUser.displayName || email.split('@')[0]),
-            email: fbUser.email,
-            avatar: fbUser.photoURL || 'assets/images/avatar.jpg',
-            role: isSuperAdminUser ? 'super_admin' : 'customer',
-            isSuperAdmin: isSuperAdminUser,
-            loginMethod: 'firebase_email_password'
-          };
-
-          // Fetch Live User Document from Cloud Firestore DB
-          if (window.db) {
-            try {
-              const docSnap = await window.db.collection('users').doc(fbUser.uid).get();
-              if (docSnap.exists) {
-                userData = { ...userData, ...docSnap.data() };
-                // Always ensure super admin email keeps super_admin role
-                if (isSuperAdminUser) {
-                  userData.role = 'super_admin';
-                  userData.isSuperAdmin = true;
-                } else if (!userData.role || userData.role === 'Community Maker') {
-                  userData.role = 'customer';
-                }
-              } else {
-                // If user document does not exist yet in Firestore, create it
-                await window.db.collection('users').doc(fbUser.uid).set({
-                  ...userData,
-                  createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                  updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-                }, { merge: true });
-              }
-
-              // Update last login timestamp in Firestore
-              await window.db.collection('users').doc(fbUser.uid).update({
-                role: userData.role,
-                lastLoginAt: firebase.firestore.FieldValue.serverTimestamp()
-              }).catch(() => {});
-            } catch (dbErr) {
-              console.warn('Firestore user fetch note:', dbErr.message);
-            }
-          }
-
-          setAuthUser(userData);
-          showToast(isSuperAdminUser ? `Welcome, Super Admin! Directing to Admin Hub...` : `Welcome back, ${userData.name}! Successfully signed in.`, 'success');
-
-          const targetUrl = isSuperAdminUser ? 'admin.html' : getRedirectParam('products.html');
-          setTimeout(() => {
-            window.location.href = targetUrl;
-          }, 600);
-          return;
-
-        } catch (fbErr) {
-          console.error('Firebase Auth Sign-in error:', fbErr);
-          submitBtn.innerHTML = originalText;
+        if (!res.ok || !data.token) {
+          document.getElementById('loginPasswordGroup').classList.add('has-error');
+          document.getElementById('loginPasswordError').textContent = data.error || 'Invalid email or password.';
+          submitBtn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Sign In';
           submitBtn.disabled = false;
-
-          // SPECIAL HANDLING: If Super Admin attempts login and user is not found, auto-create in Firebase Auth!
-          if (email.toLowerCase() === 'ggokuljourney2@gmail.com') {
-            if (fbErr.code === 'auth/user-not-found' || fbErr.code === 'auth/invalid-credential') {
-              try {
-                submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Provisioning Super Admin...';
-                submitBtn.disabled = true;
-                const newCred = await window.auth.createUserWithEmailAndPassword(email, password);
-                const newFbUser = newCred.user;
-                const adminData = {
-                  uid: newFbUser.uid,
-                  name: 'Gokul (Super Admin)',
-                  email: 'ggokuljourney2@gmail.com',
-                  avatar: 'assets/images/avatar.jpg',
-                  role: 'super_admin',
-                  isSuperAdmin: true,
-                  loginMethod: 'firebase_email_password'
-                };
-                if (window.db) {
-                  await window.db.collection('users').doc(newFbUser.uid).set({
-                    ...adminData,
-                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-                  }, { merge: true });
-                }
-                setAuthUser(adminData);
-                showToast('Super Admin account created & verified! Entering Admin Hub...', 'success');
-                setTimeout(() => { window.location.href = 'admin.html'; }, 600);
-                return;
-              } catch (createErr) {
-                console.warn('Auto create super admin error:', createErr);
-                // If create also fails (e.g. password mismatch or offline), allow test bypass if password is Admin@123456
-                if (password === 'Admin@123456') {
-                  const testAdminData = {
-                    uid: 'super-admin-direct',
-                    name: 'Gokul (Super Admin)',
-                    email: 'ggokuljourney2@gmail.com',
-                    avatar: 'assets/images/avatar.jpg',
-                    role: 'super_admin',
-                    isSuperAdmin: true,
-                    loginMethod: 'admin_test_credentials'
-                  };
-                  setAuthUser(testAdminData);
-                  showToast('Super Admin Test Session Authorized! Entering Admin Hub...', 'success');
-                  setTimeout(() => { window.location.href = 'admin.html'; }, 500);
-                  return;
-                }
-              }
-            }
-          }
-
-          if (fbErr.code === 'auth/invalid-credential' || fbErr.code === 'auth/wrong-password') {
-            document.getElementById('loginPasswordGroup').classList.add('has-error');
-            showToast('Incorrect email or password. Please try again.', 'error');
-            return;
-          } else if (fbErr.code === 'auth/user-not-found') {
-            document.getElementById('loginEmailGroup').classList.add('has-error');
-            showToast('No registered user found with this email. Please sign up.', 'error');
-            return;
-          } else if (fbErr.code === 'auth/too-many-requests') {
-            showToast('Access temporarily locked due to multiple failed attempts. Please reset your password.', 'error');
-            return;
-          } else if (fbErr.code === 'auth/operation-not-allowed') {
-            showToast('Email/Password provider is disabled in Firebase Console. Please enable it in Authentication.', 'error');
-            return;
-          } else {
-            showToast(fbErr.message || 'Login failed. Please verify your credentials.', 'error');
-            return;
-          }
+          showToast(data.error || 'Invalid email or password.', 'error');
+          return;
         }
-      } else {
-        submitBtn.innerHTML = originalText;
+
+        localStorage.setItem('userToken', data.token);
+        localStorage.setItem('userProfile', JSON.stringify(data.user || { email }));
+        showToast('Signed in successfully!', 'success');
+
+        const targetUrl = getRedirectParam('index.html');
+        setTimeout(() => {
+          window.location.replace(targetUrl);
+        }, 400);
+      } catch (err) {
+        submitBtn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Sign In';
         submitBtn.disabled = false;
-        // Offline / local testing fallback for Super Admin credentials
-        if (email.toLowerCase() === 'ggokuljourney2@gmail.com' && password === 'Admin@123456') {
-          const testAdminData = {
-            uid: 'super-admin-direct',
-            name: 'Gokul (Super Admin)',
-            email: 'ggokuljourney2@gmail.com',
-            avatar: 'assets/images/avatar.jpg',
-            role: 'super_admin',
-            isSuperAdmin: true,
-            loginMethod: 'admin_test_credentials'
-          };
-          setAuthUser(testAdminData);
-          showToast('Super Admin Test Session Authorized! Entering Admin Hub...', 'success');
-          setTimeout(() => { window.location.href = 'admin.html'; }, 500);
-          return;
-        }
-        showToast('Firebase connection is not available. Please check your internet connection.', 'error');
+        showToast('Unable to reach authentication server.', 'error');
       }
     }
 
-    /**
-     * Google Sign-in Handler (Firebase Auth & Firestore DB)
-     */
-    async function handleGoogleSignIn() {
-      // Check file:// protocol
-      if (window.location.protocol === 'file:') {
-        openDomainAuthModal('file_protocol');
-        return;
-      }
-
-      if (typeof firebase !== 'undefined' && window.auth) {
-        try {
-          const provider = new firebase.auth.GoogleAuthProvider();
-          const result = await window.auth.signInWithPopup(provider);
-          const user = result.user; // Fixed: properly assign authenticated user
-          if (!user) throw new Error('No user returned from Google OAuth');
-
-          const isSuperAdminGoogle = user.email && user.email.toLowerCase().trim() === 'ggokuljourney2@gmail.com';
-          let userObj = {
-            name: isSuperAdminGoogle ? 'Gokul (Super Admin)' : (user.displayName || 'Google Customer'),
-            email: user.email,
-            avatar: user.photoURL || 'assets/images/avatar.jpg',
-            uid: user.uid,
-            role: isSuperAdminGoogle ? 'super_admin' : 'customer',
-            isSuperAdmin: isSuperAdminGoogle,
-            loginMethod: 'google'
-          };
-
-          // Sync with Firestore DB
-          if (window.db) {
-            try {
-              const snap = await window.db.collection('users').doc(user.uid).get();
-              if (snap.exists) {
-                userObj = { ...userObj, ...snap.data() };
-                if (isSuperAdminGoogle) {
-                  userObj.role = 'super_admin';
-                  userObj.isSuperAdmin = true;
-                } else if (!userObj.role || userObj.role === 'Verified Maker') {
-                  userObj.role = 'customer';
-                }
-              } else {
-                await window.db.collection('users').doc(user.uid).set({
-                  ...userObj,
-                  createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                  updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-                }, { merge: true });
-              }
-              await window.db.collection('users').doc(user.uid).update({
-                role: userObj.role,
-                lastLoginAt: firebase.firestore.FieldValue.serverTimestamp()
-              }).catch(() => {});
-            } catch (dbErr) {
-              console.warn('Firestore Google user sync note:', dbErr.message);
-            }
-          }
-
-          setAuthUser(userObj);
-          showToast(`Welcome ${userObj.name}! Signed in with Google.`, 'success');
-          const targetUrl = isSuperAdminGoogle ? 'admin.html' : getRedirectParam('products.html');
-          setTimeout(() => { window.location.href = targetUrl; }, 600);
-          return;
-        } catch (e) {
-          console.warn('Google Popup error:', e.code, e.message);
-          if (e.code === 'auth/unauthorized-domain') {
-            openDomainAuthModal('unauthorized_domain');
-          } else if (e.code === 'auth/operation-not-allowed') {
-            showToast('Google Sign-in is not enabled in Firebase Console (Authentication > Sign-in method).', 'error');
-          } else if (e.code !== 'auth/popup-closed-by-user') {
-            showToast(e.message || 'Google sign in failed.', 'error');
-          }
-        }
-      } else {
-        showToast('Firebase Google sign-in is not configured.', 'error');
-      }
-    }
-
-    /**
-     * Helper: Fill Admin Test Credentials
-     */
-    function fillAdminCredentials() {
-      const emailInput = document.getElementById('loginGmail');
-      const passInput = document.getElementById('loginPassword');
-      if (emailInput && passInput) {
-        emailInput.value = 'ggokuljourney2@gmail.com';
-        passInput.value = 'Admin@123456';
-        showToast('Super Admin credentials filled! Click "Sign In" to proceed.', 'info');
-      }
-    }
-
-    /**
-     * Helper: Domain Auth Modal
-     */
-    function openDomainAuthModal(reason = 'unauthorized_domain') {
-      const modal = document.getElementById('domainAuthModal');
-      const domainCode = document.getElementById('detectedDomainCode');
-      const reasonText = document.getElementById('domainAuthReasonText');
-
-      const hostname = window.location.hostname || '127.0.0.1';
-      if (domainCode) domainCode.textContent = hostname;
-
-      if (reasonText) {
-        if (reason === 'file_protocol') {
-          reasonText.innerHTML = 'Google OAuth cannot run from local <code>file:///</code> URLs. Run via a local web server (e.g. <code>http://localhost:5500</code>) or sign in with Email & Password.';
-        } else {
-          reasonText.innerHTML = `Domain <code>${hostname}</code> is not authorized in Firebase Console (<code>auth/unauthorized-domain</code>).`;
-        }
-      }
-
-      if (modal) modal.classList.add('show');
-    }
-
-    function closeDomainAuthModal() {
-      const modal = document.getElementById('domainAuthModal');
-      if (modal) modal.classList.remove('show');
-    }
-
-    /**
-     * Toggle OTP Mode
-     */
-    function toggleOtpMode() {
-      const otpSection = document.getElementById('otpLoginSection');
-      const btn = document.getElementById('otpToggleBtn');
-      if (otpSection.style.display === 'none') {
-        otpSection.style.display = 'block';
-        btn.innerHTML = '<i class="fa-solid fa-chevron-up"></i> Hide OTP Code Login';
-      } else {
-        otpSection.style.display = 'none';
-        btn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Login with OTP Code';
-      }
-    }
-
-    function initOtpInputs() {
-      const inputs = document.querySelectorAll('.otp-box-digit');
-      inputs.forEach((input, index) => {
-        input.addEventListener('input', (e) => {
-          if (input.value.length === 1 && index < inputs.length - 1) {
-            inputs[index + 1].focus();
-          }
-        });
-        input.addEventListener('keydown', (e) => {
-          if (e.key === 'Backspace' && !input.value && index > 0) {
-            inputs[index - 1].focus();
-          }
-        });
-      });
-    }
-
-    function handleVerifyOtpLogin() {
-      const inputs = document.querySelectorAll('.otp-box-digit');
-      let otp = '';
-      inputs.forEach(i => { otp += i.value.trim(); });
-
-      if (otp.length < 6) {
-        showToast('Please enter the complete 6-digit verification code.', 'error');
-        return;
-      }
-
-      const email = document.getElementById('loginGmail').value.trim();
-      if (!email || !email.includes('@')) {
-        showToast('Please enter your email address above to verify code.', 'error');
-        return;
-      }
-
-      showToast('Verifying code for ' + email + '...', 'info');
-    }
-
-    /**
-     * Forgot Password Modal Handlers
-     */
     function openForgotPasswordModal(e) {
       if (e) e.preventDefault();
       const currentEmail = document.getElementById('loginGmail').value.trim();
@@ -703,26 +298,14 @@
       document.getElementById('forgotPasswordModal').classList.remove('show');
     }
 
-    async function handleSendPasswordReset() {
+    function handleSendPasswordReset() {
       const email = document.getElementById('forgotEmailInput').value.trim();
-      if (!email || !email.includes('@')) {
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         showToast('Please enter a valid email address.', 'error');
         return;
       }
-
-      if (typeof firebase !== 'undefined' && window.auth && window.auth.sendPasswordResetEmail) {
-        try {
-          await window.auth.sendPasswordResetEmail(email);
-          closeForgotPasswordModal();
-          showToast(`Password reset link dispatched to ${email}! Check your inbox.`, 'success');
-        } catch (err) {
-          console.log('Firebase reset error:', err.message);
-          showToast(err.message || 'Failed to dispatch password reset link.', 'error');
-        }
-      } else {
-        closeForgotPasswordModal();
-        showToast(`Reset link dispatched to ${email}.`, 'info');
-      }
+      closeForgotPasswordModal();
+      showToast(`If an account exists for ${email}, reset instructions have been noted.`, 'info');
     }
   </script>
 </body>

@@ -398,7 +398,7 @@
       }, { merge: true });
 
       // If user is logged in, also update their user document
-      const user = (typeof getAuthUser === 'function') ? getAuthUser() : JSON.parse(localStorage.getItem('gg_user') || 'null');
+      const user = (typeof getAuthUser === 'function') ? getAuthUser() : JSON.parse(localStorage.getItem('userProfile') || 'null');
       if (user && user.uid) {
         await window.db.collection('users').doc(user.uid).set({
           channelName: data.name,

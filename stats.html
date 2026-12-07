@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stats Dashboard — GG Creation</title>
+  <meta name="robots" content="noindex, nofollow">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- Dashboard Stylesheet -->
+  <link rel="stylesheet" href="css/stats.css">
+
+  <!-- Instant Pre-render Guard: hide content so no data flashes -->
+  <style>
+    body { opacity: 0; }
+    body.auth-verified { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <!-- Fullscreen Auth Guard Overlay (visible while checking session) -->
+  <div id="authLoadingOverlay">
+    <div class="loading-spinner"></div>
+    <div style="font-size: 14px; font-weight: 600; color: var(--text-secondary);">
+      Verifying admin credentials...
+    </div>
+  </div>
+
+  <!-- Main Dashboard Application Wrapper -->
+  <div id="dashboardApp">
+
+    <!-- TOP HEADER -->
+    <header class="dash-header">
+      <div class="dash-header-inner">
+        <div class="dash-brand">
+          <div class="brand-pill">GG</div>
+          <div class="brand-title-wrap">
+            <span class="brand-title">GG Creation</span>
+            <span class="brand-desc">Live Website Traffic & Engagement Analytics</span>
+          </div>
+        </div>
+
+        <div class="dash-header-actions">
+          <!-- Real-time Pulse Badge -->
+          <div class="live-badge" title="Live data synced in real-time from Firestore">
+            <div class="live-dot"></div>
+            <span>LIVE</span>
+          </div>
+
+          <!-- Theme Toggle -->
+          <button class="btn-header" id="themeToggleBtn" aria-label="Toggle dark/light theme">
+            <span id="themeToggleText">☀️ Light</span>
+          </button>
+
+          <!-- Logout Button -->
+          <button class="btn-header btn-logout" id="logoutBtn" aria-label="Sign out">
+            <svg style="width:14px; height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Logout</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="dash-main">
+
+      <!-- ===================================================================
+           1. LIVE NOW STRIP
+           =================================================================== -->
+      <section class="live-strip" aria-label="Real-time activity strip">
+        <!-- Live Active Count -->
+        <div class="live-metric-box">
+          <span class="live-metric-label">
+            <span class="live-dot"></span>
+            People on website right now
+            <button class="info-tooltip-btn" aria-label="Information">?
+              <span class="tooltip-text">Anonymous visitors with an open browser tab sending a heartbeat in the last 30 seconds.</span>
+            </button>
+          </span>
+          <span class="live-metric-val tabular" id="liveVisitorCount">0</span>
+        </div>
+
+        <!-- Today's Visitors So Far + Real-time Clock -->
+        <div class="live-clock-box">
+          <span class="live-metric-label" style="color: var(--accent-blue);">
+            Today's visitors so far
+          </span>
+          <div style="display: flex; align-items: baseline; gap: 10px;">
+            <span class="live-metric-val tabular" id="liveTodayVisitors">0</span>
+            <!-- Live Ticking Milliseconds Clock: gives real-time pulse; snapshot updates instantly on visitor activity -->
+            <span class="live-clock-digits tabular" id="liveTickerClock" title="Live system clock (Asia/Kolkata)">--:--:--.---</span>
+          </div>
+        </div>
+
+        <!-- Anonymous Live Activity Feed -->
+        <div class="live-feed-box">
+          <div class="live-feed-title">Recent Activity Feed</div>
+          <div class="live-feed-ticker" id="liveFeedTicker">
+            <span>Waiting for visitor activity...</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           2. DATE FILTER (Sticky Bar)
+           =================================================================== -->
+      <section class="filter-bar" id="filterBar" aria-label="Date range selector">
+        <div class="filter-top-row">
+          <!-- View Tabs: Day / Month / Year / Custom -->
+          <div class="filter-tabs" role="tablist">
+            <button class="filter-tab-btn active" data-tab="day" role="tab">Day</button>
+            <button class="filter-tab-btn" data-tab="month" role="tab">Month</button>
+            <button class="filter-tab-btn" data-tab="year" role="tab">Year</button>
+            <button class="filter-tab-btn" data-tab="custom" role="tab">Custom Range</button>
+          </div>
+
+          <!-- Dynamic Tab Controls -->
+          <div class="tab-controls" id="tabControls">
+            <!-- Day Picker -->
+            <div id="dayControlGroup" style="display: flex; align-items: center; gap: 6px;">
+              <button class="arrow-nav-btn" id="prevDayBtn" title="Previous day">&larr;</button>
+              <input type="date" class="filter-input" id="dayInput">
+              <button class="arrow-nav-btn" id="nextDayBtn" title="Next day">&rarr;</button>
+            </div>
+
+            <!-- Month Picker -->
+            <div id="monthControlGroup" style="display: none; align-items: center; gap: 6px;">
+              <button class="arrow-nav-btn" id="prevMonthBtn" title="Previous month">&larr;</button>
+              <select class="filter-select" id="monthSelect">
+                <option value="01">January</option>
+                <option value="02">February</option>
+                <option value="03">March</option>
+                <option value="04">April</option>
+                <option value="05">May</option>
+                <option value="06">June</option>
+                <option value="07">July</option>
+                <option value="08">August</option>
+                <option value="09">September</option>
+                <option value="10">October</option>
+                <option value="11">November</option>
+                <option value="12">December</option>
+              </select>
+              <select class="filter-select" id="monthYearSelect"></select>
+              <button class="arrow-nav-btn" id="nextMonthBtn" title="Next month">&rarr;</button>
+            </div>
+
+            <!-- Year Picker -->
+            <div id="yearControlGroup" style="display: none; align-items: center; gap: 6px;">
+              <button class="arrow-nav-btn" id="prevYearBtn" title="Previous year">&larr;</button>
+              <select class="filter-select" id="yearSelect"></select>
+              <button class="arrow-nav-btn" id="nextYearBtn" title="Next year">&rarr;</button>
+            </div>
+
+            <!-- Custom Date Range Picker -->
+            <div id="customControlGroup" style="display: none; align-items: center; gap: 6px;">
+              <input type="date" class="filter-input" id="customFromDate" title="From date">
+              <span style="font-size: 12px; color: var(--text-muted);">to</span>
+              <input type="date" class="filter-input" id="customToDate" title="To date">
+              <button class="btn-header" id="applyCustomBtn" style="background: var(--accent-red); color:#fff; border-color: var(--accent-red);">Apply</button>
+            </div>
+          </div>
+
+          <!-- Active Period Display Badge -->
+          <div class="period-title-badge" id="periodDisplayTitle">
+            📅 Showing: Loading...
+          </div>
+        </div>
+
+        <!-- Quick Preset Buttons -->
+        <div class="quick-presets" id="quickPresets">
+          <button class="preset-btn active" data-preset="today">Today</button>
+          <button class="preset-btn" data-preset="yesterday">Yesterday</button>
+          <button class="preset-btn" data-preset="last7">Last 7 days</button>
+          <button class="preset-btn" data-preset="last30">Last 30 days</button>
+          <button class="preset-btn" data-preset="thisMonth">This month</button>
+          <button class="preset-btn" data-preset="lastMonth">Last month</button>
+          <button class="preset-btn" data-preset="thisYear">This year</button>
+          <button class="preset-btn" data-preset="allTime">All time</button>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           3. BIG NUMBER METRIC CARDS
+           =================================================================== -->
+      <section class="stat-cards-grid" aria-label="Key performance indicators">
+        
+        <!-- 1. People Who Visited -->
+        <article class="stat-card">
+          <div class="stat-card-header">
+            <span class="stat-card-title">
+              People who visited
+              <button class="info-tooltip-btn" aria-label="Information">?
+                <span class="tooltip-text">Total unique individual visitors who browsed your website during this period.</span>
+              </button>
+            </span>
+            <span class="trend-badge neutral" id="trendVisitors">--</span>
+          </div>
+          <div class="stat-card-body">
+            <div>
+              <div class="stat-big-num tabular" id="statUniqueVisitors">0</div>
+              <div class="stat-subtext" id="statVisitorsSub">vs prev period</div>
+            </div>
+            <canvas class="sparkline-canvas" id="sparkVisitors"></canvas>
+          </div>
+        </article>
+
+        <!-- 2. Total Page Opens -->
+        <article class="stat-card">
+          <div class="stat-card-header">
+            <span class="stat-card-title">
+              Total page opens
+              <button class="info-tooltip-btn" aria-label="Information">?
+                <span class="tooltip-text">Every time someone opened or refreshed any page on your site.</span>
+              </button>
+            </span>
+            <span class="trend-badge neutral" id="trendPageViews">--</span>
+          </div>
+          <div class="stat-card-body">
+            <div>
+              <div class="stat-big-num tabular" id="statPageViews">0</div>
+              <div class="stat-subtext" id="statPageViewsSub">vs prev period</div>
+            </div>
+            <canvas class="sparkline-canvas" id="sparkPageViews"></canvas>
+          </div>
+        </article>
+
+        <!-- 3. New vs Returning Visitors -->
+        <article class="stat-card">
+          <div class="stat-card-header">
+            <span class="stat-card-title">
+              New vs Returning
+              <button class="info-tooltip-btn" aria-label="Information">?
+                <span class="tooltip-text">First-time visitors compared to people who returned to your site.</span>
+              </button>
+            </span>
+            <span style="font-size: 11px; color: var(--text-muted);" id="newReturningRatio">--</span>
+          </div>
+          <div class="stat-card-body">
+            <div>
+              <div class="stat-big-num tabular" id="statNewVisitors">0</div>
+              <div class="stat-subtext" id="statReturningVisitors">0 returning visitors</div>
+            </div>
+            <canvas class="sparkline-canvas" id="sparkNewVisitors"></canvas>
+          </div>
+        </article>
+
+        <!-- 4. Average Time Spent -->
+        <article class="stat-card">
+          <div class="stat-card-header">
+            <span class="stat-card-title">
+              Average time spent
+              <button class="info-tooltip-btn" aria-label="Information">?
+                <span class="tooltip-text">Average active reading & browsing time per page visit.</span>
+              </button>
+            </span>
+            <span class="trend-badge neutral" id="trendAvgTime">--</span>
+          </div>
+          <div class="stat-card-body">
+            <div>
+              <div class="stat-big-num tabular" id="statAvgTime">0s</div>
+              <div class="stat-subtext" id="statTotalTime">0 total minutes</div>
+            </div>
+            <canvas class="sparkline-canvas" id="sparkAvgTime"></canvas>
+          </div>
+        </article>
+
+        <!-- 5. Buy / Affiliate Link Clicks -->
+        <article class="stat-card">
+          <div class="stat-card-header">
+            <span class="stat-card-title" style="color: var(--accent-green);">
+              Buy / Affiliate clicks
+              <button class="info-tooltip-btn" aria-label="Information">?
+                <span class="tooltip-text">Clicks on Amazon, Flipkart, and store product buy links.</span>
+              </button>
+            </span>
+            <span class="trend-badge neutral" id="trendBuyClicks">--</span>
+          </div>
+          <div class="stat-card-body">
+            <div>
+              <div class="stat-big-num tabular" id="statBuyClicks">0</div>
+              <div class="stat-subtext" id="statClickRate">0.0% click rate</div>
+            </div>
+            <canvas class="sparkline-canvas" id="sparkBuyClicks"></canvas>
+          </div>
+        </article>
+
+        <!-- 6. Social Media Clicks -->
+        <article class="stat-card">
+          <div class="stat-card-header">
+            <span class="stat-card-title">
+              Social clicks
+              <button class="info-tooltip-btn" aria-label="Information">?
+                <span class="tooltip-text">Clicks directly heading to your YouTube channel or Instagram profile.</span>
+              </button>
+            </span>
+            <span style="font-size: 11px; color: var(--text-muted);">YT & IG</span>
+          </div>
+          <div class="stat-card-body">
+            <div>
+              <div class="stat-big-num tabular" id="statSocialClicks">0</div>
+              <div class="stat-subtext" id="statSocialBreakdown">0 YouTube • 0 Instagram</div>
+            </div>
+            <canvas class="sparkline-canvas" id="sparkSocialClicks"></canvas>
+          </div>
+        </article>
+
+      </section>
+
+      <!-- ===================================================================
+           4. SIMPLE INSIGHTS CARD
+           =================================================================== -->
+      <section class="insights-card" aria-label="Automated simple insights">
+        <div class="insights-header">
+          <span style="font-size: 20px;">💡</span>
+          <h2 class="insights-title">Simple Insights for GG Creation</h2>
+        </div>
+        <ul class="insights-list" id="insightsList">
+          <li class="insights-item">
+            <span class="insights-bullet">•</span>
+            <span>Calculating your site insights...</span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- ===================================================================
+           5. CHARTS GRID
+           =================================================================== -->
+      <section class="charts-grid" aria-label="Visual charts">
+
+        <!-- Main Chart: Visitors Over Time (Span 12) -->
+        <div class="chart-card col-12">
+          <div class="chart-header">
+            <div class="chart-title-wrap">
+              <h3 class="chart-title">Visitors Over Time</h3>
+              <span style="font-size: 12px; color: var(--text-muted);">(Dotted line = previous period)</span>
+            </div>
+            <div class="chart-actions">
+              <button class="chart-toggle-btn active" data-metric="visitors">Visitors</button>
+              <button class="chart-toggle-btn" data-metric="pageViews">Page Opens</button>
+              <button class="chart-toggle-btn" data-metric="clicks">Clicks</button>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap tall">
+            <canvas id="mainTrendsChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Busiest Hours of the Day (Span 6) -->
+        <div class="chart-card col-6">
+          <div class="chart-header">
+            <div class="chart-title-wrap">
+              <h3 class="chart-title">Busiest Hours of the Day</h3>
+              <button class="info-tooltip-btn" aria-label="Information">?
+                <span class="tooltip-text">When people browse most. Perfect hint for scheduling video uploads or Instagram reels.</span>
+              </button>
+            </div>
+            <span style="font-size: 12px; color: var(--accent-red); font-weight: 600;" id="peakHourHint">Peak: --</span>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="busiestHoursChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Where Visitors Come From (Span 6) -->
+        <div class="chart-card col-6">
+          <div class="chart-header">
+            <div class="chart-title-wrap">
+              <h3 class="chart-title">Where Visitors Come From</h3>
+              <button class="info-tooltip-btn" aria-label="Information">?
+                <span class="tooltip-text">Breakdown by YouTube, Instagram, Google search, other links, and direct typed visits.</span>
+              </button>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="trafficSourcesChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Devices Used (Span 4) -->
+        <div class="chart-card col-4">
+          <div class="chart-header">
+            <h3 class="chart-title">Devices Used</h3>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="devicesChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Top Most Viewed Gadgets (Span 4) -->
+        <div class="chart-card col-4">
+          <div class="chart-header">
+            <h3 class="chart-title">Top Viewed Gadgets</h3>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="topGadgetsChart"></canvas>
+          </div>
+        </div>
+
+        <!-- What People Clicked (Span 4) -->
+        <div class="chart-card col-4">
+          <div class="chart-header">
+            <h3 class="chart-title">What People Clicked</h3>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="clicksBreakdownChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Most Visited Pages (Span 12) -->
+        <div class="chart-card col-12">
+          <div class="chart-header">
+            <h3 class="chart-title">Most Visited Pages</h3>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="topPagesChart"></canvas>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ===================================================================
+           6. YEARLY CALENDAR HEATMAP (GitHub Style)
+           =================================================================== -->
+      <section class="heatmap-card" id="heatmapSection">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+          <div>
+            <h3 class="chart-title" style="display: inline-flex; align-items: center; gap: 8px;">
+              <span>🗓️ Activity Calendar</span>
+              <span style="font-size: 13px; color: var(--text-muted);" id="heatmapYearLabel">2026</span>
+            </h3>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+              Hover to see daily visitors. Click any square to instantly open that day's dashboard.
+            </div>
+          </div>
+          <div class="heatmap-legend">
+            <span>Less</span>
+            <div class="legend-box lvl-0"></div>
+            <div class="legend-box lvl-1"></div>
+            <div class="legend-box lvl-2"></div>
+            <div class="legend-box lvl-3"></div>
+            <div class="legend-box lvl-4"></div>
+            <span>More</span>
+          </div>
+        </div>
+
+        <div class="heatmap-grid-scroll">
+          <div class="heatmap-grid" id="heatmapGrid"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           7. COMPARISON TABLE (Sortable Months & Years)
+           =================================================================== -->
+      <section class="table-card" aria-label="Monthly and yearly performance comparison table">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+          <h3 class="chart-title">Monthly Performance Breakdown</h3>
+          <span style="font-size: 12px; color: var(--text-muted);">Click any header to sort</span>
+        </div>
+        <table class="stats-table" id="comparisonTable">
+          <thead>
+            <tr>
+              <th data-sort="period">Month ⬍</th>
+              <th data-sort="visitors">Visitors ⬍</th>
+              <th data-sort="pageViews">Page Opens ⬍</th>
+              <th data-sort="clicks">Clicks ⬍</th>
+              <th data-sort="change">Growth ⬍</th>
+            </tr>
+          </thead>
+          <tbody id="comparisonTableBody">
+            <tr>
+              <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 24px;">
+                Loading breakdown data...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- ===================================================================
+           8. DEMO DATA SEEDER (Visible to Admin for Instant Preview)
+           =================================================================== -->
+      <section class="chart-card col-12" id="seederSection" style="margin-bottom: 24px; border: 1px dashed var(--accent-red-soft);">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
+          <div>
+            <h4 style="font-size: 14px; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">
+              🛠️ Admin Preview Tool: Sample Data Generator
+            </h4>
+            <p style="font-size: 12px; color: var(--text-muted); max-width: 680px;">
+              If your website is brand new or you want to preview the dashboard with realistic charts and heatmaps, click below to generate 2 years of realistic sample stats. You can safely clear it at any time.
+            </p>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn-header" id="seedDataBtn" style="background: var(--accent-blue); color: #fff; border-color: var(--accent-blue);">
+              ⚡ Generate 2-Year Sample Data
+            </button>
+            <button class="btn-header" id="clearDataBtn" style="color: var(--accent-red); border-color: rgba(239, 68, 68, 0.3);">
+              🗑️ Clear Sample Data
+            </button>
+          </div>
+        </div>
+        <div id="seederStatus" style="font-size: 12px; margin-top: 10px; display: none;"></div>
+      </section>
+
+      <!-- FOOTER -->
+      <footer class="dash-footer">
+        <button class="export-btn" id="exportCsvBtn">
+          <svg style="width:14px; height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Export This Report (CSV)</span>
+        </button>
+
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <span id="lastRefreshedLabel">Last updated: Just now</span>
+          <button class="btn-header" id="refreshBtn" style="padding: 4px 8px; font-size: 12px;">↻ Refresh</button>
+        </div>
+      </footer>
+
+    </main>
+  </div>
+
+  <!-- Modular Dashboard Scripts -->
+  <script type="module" src="js/stats.js"></script>
+</body>
+</html>

@@ -80,32 +80,83 @@
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
+
+    /* Hidden Admin Login Card */
+    .admin-login-shell {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: var(--bg-primary, #0d1117);
+    }
+    .admin-login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-card, #161b22);
+      border: 1px solid var(--border-color, rgba(255,255,255,0.12));
+      border-radius: 16px;
+      padding: 34px 28px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+    .admin-login-alert {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #f87171;
+      font-size: 0.85rem;
+      margin-bottom: 16px;
+    }
   </style>
 </head>
 <body>
 
-  <!-- ADMIN ACCESS GUARD SCRIPT (RUNS IMMEDIATELY) -->
-  <script>
-    (function enforceSuperAdminGuard() {
-      const SUPER_ADMIN = 'ggokuljourney2@gmail.com';
-      try {
-        const raw = localStorage.getItem('gg_user');
-        const user = raw ? JSON.parse(raw) : null;
-        if (!user || !user.email || user.email.toLowerCase().trim() !== SUPER_ADMIN.toLowerCase()) {
-          alert('ACCESS DENIED: Only Super Admin (ggokuljourney2@gmail.com) can access this Admin Hub.');
-          window.location.replace('login.html?redirect=admin.html');
-        }
-      } catch (e) {
-        window.location.replace('login.html');
-      }
-    })();
-  </script>
+  <!-- ==================== ADMIN LOGIN VIEW (DEFAULT UNTIL ADMIN TOKEN VERIFIED) ==================== -->
+  <section id="adminLoginView" class="admin-login-shell">
+    <div class="admin-login-card">
+      <div style="text-align: center; margin-bottom: 24px;">
+        <div class="brand-icon-box" style="width: 52px; height: 52px; margin: 0 auto 12px; background: var(--accent-red); color: #fff; font-size: 1.25rem; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-weight: 800;">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <h1 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 6px;">Admin Portal</h1>
+        <p style="font-size: 0.88rem; color: var(--text-secondary);">Restricted administrator sign-in. User sessions cannot access this portal.</p>
+      </div>
+
+      <div id="adminLoginAlert" class="admin-login-alert" role="alert">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span id="adminLoginAlertMsg">Invalid administrator credentials.</span>
+      </div>
+
+      <form id="adminLoginForm" novalidate>
+        <div class="form-group" style="margin-bottom: 16px;">
+          <label class="form-label" for="adminEmailInput">Administrator Email</label>
+          <input type="email" id="adminEmailInput" class="form-input" placeholder="admin@example.com" autocomplete="email" required>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label class="form-label" for="adminPasswordInput">Administrator Password</label>
+          <input type="password" id="adminPasswordInput" class="form-input" placeholder="Enter admin password" autocomplete="current-password" required>
+        </div>
+
+        <button type="submit" id="adminLoginSubmitBtn" class="btn btn-primary" style="width: 100%; justify-content: center;">
+          <i class="fa-solid fa-right-to-bracket"></i> Sign In to Admin Hub
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ==================== PROTECTED ADMIN DASHBOARD VIEW ==================== -->
+  <div id="adminDashboardView" style="display: none;">
 
   <!-- ADMIN HEADER -->
   <header class="header" style="border-bottom: 2px solid var(--accent-red);">
     <div class="container header-container">
       <div style="display: flex; align-items: center; gap: 14px;">
-        <a href="index.html" class="logo">
+        <a href="admin.html" class="logo">
           <div class="brand-icon-box" style="background: var(--accent-red); color: #fff;">GG</div>
           <div class="brand-text">
             <span class="brand-title">Admin Hub</span>
@@ -113,19 +164,16 @@
           </div>
         </a>
         <span class="admin-badge-super">
-          <i class="fa-solid fa-crown"></i> Super Admin: ggokuljourney2@gmail.com
+          <i class="fa-solid fa-crown"></i> <span id="adminBadgeEmail">Super Admin</span>
         </span>
       </div>
 
       <div class="nav-actions">
-        <a href="products.html" class="btn btn-secondary btn-sm" target="_blank">
-          <i class="fa-solid fa-link"></i> View Link Products
+        <a href="stats.html" class="btn btn-secondary btn-sm">
+          <i class="fa-solid fa-chart-line"></i> Traffic Stats
         </a>
-        <a href="index.html" class="btn btn-secondary btn-sm">
-          <i class="fa-solid fa-house"></i> Home
-        </a>
-        <button class="btn btn-secondary btn-sm" style="color: #ef4444;" onclick="handleLogout(event)">
-          <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out
+        <button class="btn btn-secondary btn-sm" style="color: #ef4444;" onclick="handleAdminLogout(event)">
+          <i class="fa-solid fa-arrow-right-from-bracket"></i> Admin Logout
         </button>
       </div>
     </div>
@@ -430,6 +478,7 @@
       </div>
     </div>
   </div>
+  </div><!-- /#adminDashboardView -->
 
   <!-- Firebase SDKs -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
@@ -438,19 +487,135 @@
   <script src="login/firebase-config.js"></script>
 
   <!-- Core App Scripts -->
+  <script>window.__SKIP_USER_AUTH_GUARD = true;</script>
   <script src="js/main.js"></script>
   <script src="js/firestore-sync.js"></script>
   <script src="js/ecommerce.js"></script>
 
-  <!-- ADMIN LOGIC -->
+  <!-- ADMIN AUTH & DASHBOARD LOGIC -->
   <script>
+    const ADMIN_API_BASE = (window.location.port === '3000') ? '' : 'http://localhost:3000';
     let adminOrdersList = [];
     let adminProductsList = [];
+    let adminDashboardBooted = false;
+
+    function showAdminLogin(errorMsg = '') {
+      const loginView = document.getElementById('adminLoginView');
+      const dashView = document.getElementById('adminDashboardView');
+      if (dashView) dashView.style.display = 'none';
+      if (loginView) loginView.style.display = 'flex';
+      const alertEl = document.getElementById('adminLoginAlert');
+      const alertMsgEl = document.getElementById('adminLoginAlertMsg');
+      if (errorMsg && alertEl && alertMsgEl) {
+        alertMsgEl.textContent = errorMsg;
+        alertEl.style.display = 'flex';
+      } else if (alertEl) {
+        alertEl.style.display = 'none';
+      }
+    }
+
+    function showAdminDashboard(adminInfo) {
+      const loginView = document.getElementById('adminLoginView');
+      const dashView = document.getElementById('adminDashboardView');
+      if (loginView) loginView.style.display = 'none';
+      if (dashView) dashView.style.display = 'block';
+      const badgeEl = document.getElementById('adminBadgeEmail');
+      if (badgeEl && adminInfo && adminInfo.email) {
+        badgeEl.textContent = 'Super Admin: ' + adminInfo.email;
+      }
+      if (!adminDashboardBooted) {
+        adminDashboardBooted = true;
+        loadAdminOrders();
+        loadAdminProducts();
+        loadAdminCustomers();
+      }
+    }
+
+    async function verifyAdminSessionOnLoad() {
+      const adminToken = localStorage.getItem('adminToken');
+      if (!adminToken) {
+        showAdminLogin();
+        return;
+      }
+      try {
+        const res = await fetch(ADMIN_API_BASE + '/api/admin/verify', {
+          headers: { Authorization: 'Bearer ' + adminToken }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.authenticated && data.role === 'admin') {
+          localStorage.setItem('adminProfile', JSON.stringify(data.admin));
+          showAdminDashboard(data.admin);
+        } else {
+          localStorage.removeItem('adminToken');
+          localStorage.removeItem('adminProfile');
+          showAdminLogin(data.reason === 'expired' ? 'Admin session expired. Please sign in again.' : '');
+        }
+      } catch (err) {
+        showAdminLogin('Unable to verify admin session.');
+      }
+    }
+
+    async function handleAdminLogout(e) {
+      if (e) e.preventDefault();
+      const adminToken = localStorage.getItem('adminToken');
+      try {
+        await fetch(ADMIN_API_BASE + '/api/admin/logout', {
+          method: 'POST',
+          headers: adminToken ? { Authorization: 'Bearer ' + adminToken } : {}
+        });
+      } catch (err) {}
+      // Clear ONLY admin session keys (never touches userToken)
+      localStorage.removeItem('adminToken');
+      localStorage.removeItem('adminProfile');
+      adminDashboardBooted = false;
+      window.location.replace('admin.html');
+    }
 
     document.addEventListener('DOMContentLoaded', () => {
-      loadAdminOrders();
-      loadAdminProducts();
-      loadAdminCustomers();
+      verifyAdminSessionOnLoad();
+
+      const adminForm = document.getElementById('adminLoginForm');
+      if (adminForm) {
+        adminForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const email = document.getElementById('adminEmailInput').value.trim();
+          const password = document.getElementById('adminPasswordInput').value;
+          const submitBtn = document.getElementById('adminLoginSubmitBtn');
+
+          if (!email || !password) {
+            showAdminLogin('Please enter both administrator email and password.');
+            return;
+          }
+
+          submitBtn.disabled = true;
+          submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying...';
+
+          try {
+            const res = await fetch(ADMIN_API_BASE + '/api/admin/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email, password })
+            });
+            const data = await res.json().catch(() => ({}));
+
+            if (!res.ok || !data.token) {
+              showAdminLogin(data.error || 'Invalid administrator credentials.');
+              submitBtn.disabled = false;
+              submitBtn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Sign In to Admin Hub';
+              return;
+            }
+
+            // Store ONLY admin session keys (completely separate from userToken)
+            localStorage.setItem('adminToken', data.token);
+            localStorage.setItem('adminProfile', JSON.stringify(data.admin));
+            window.location.replace('admin.html?dashboard=1');
+          } catch (err) {
+            showAdminLogin('Unable to connect to authentication server.');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Sign In to Admin Hub';
+          }
+        });
+      }
     });
 
     function switchAdminTab(tabName, btn) {
@@ -708,11 +873,29 @@
       const tbody = document.getElementById('customersTableBody');
       let customers = [];
 
+      const adminToken = localStorage.getItem('adminToken');
+      if (adminToken) {
+        try {
+          const res = await fetch(ADMIN_API_BASE + '/api/admin/customers', {
+            headers: { Authorization: 'Bearer ' + adminToken }
+          });
+          if (res.ok) {
+            const payload = await res.json();
+            if (Array.isArray(payload.customers)) {
+              customers = payload.customers;
+            }
+          }
+        } catch (e) {}
+      }
+
       if (window.db) {
         try {
           const snap = await window.db.collection('users').get();
           snap.forEach(doc => {
-            customers.push(doc.data());
+            const d = doc.data();
+            if (!customers.some(c => c.email && d.email && c.email.toLowerCase() === d.email.toLowerCase())) {
+              customers.push(d);
+            }
           });
         } catch (e) {}
       }
@@ -726,7 +909,7 @@
 
       let html = '';
       customers.forEach(c => {
-        const isSuper = c.email && c.email.toLowerCase() === 'ggokuljourney2@gmail.com';
+        const isSuper = c.role === 'admin' || c.role === 'super_admin';
         const addrs = (c.addresses || []).map(a => `${a.street}, ${a.city} (${a.pin})`).join('; ') || 'No address yet';
 
         html += `

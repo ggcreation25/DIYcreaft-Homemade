@@ -14,13 +14,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <!-- Instant Auth Route Guard: Website always starts with Login -->
-  <script>
-    if (!localStorage.getItem('gg_user')) {
-      window.location.replace('login.html?redirect=projects.html');
-    }
-  </script>
-
   <!-- Custom Stylesheet -->
   <link rel="stylesheet" href="css/styles.css?v=2.1.0">
 </head>
@@ -328,7 +321,7 @@
       <div class="footer-bottom">
         <div>&copy; 2026 GG Creation. All rights reserved. Handcrafted with passion.</div>
         <div style="display: flex; gap: 16px;">
-          <a href="login.html" style="color: var(--text-muted);"><i class="fa-solid fa-lock"></i> Creator Login</a>
+          <a href="login.html" style="color: var(--text-muted);"><i class="fa-solid fa-lock"></i> Member Login</a>
           <a href="signup.html" style="color: var(--text-muted);"><i class="fa-solid fa-user-plus"></i> Join Community</a>
         </div>
       </div>

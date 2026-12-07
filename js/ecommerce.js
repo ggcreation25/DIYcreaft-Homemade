@@ -1,31 +1,12 @@
 /**
  * ===================================================================
  * GG CREATION — E-COMMERCE & SUPPLY CHAIN ENGINE
- * Super Admin: ggokuljourney2@gmail.com
  * Customers: Flipkart-style Address prompt, Cart, Orders & Live Tracker
  * ===================================================================
  */
 
 (function (window) {
   'use strict';
-
-  // ── SUPER ADMIN CONFIGURATION ──
-  const SUPER_ADMIN_EMAIL = 'ggokuljourney2@gmail.com';
-  window.SUPER_ADMIN_EMAIL = SUPER_ADMIN_EMAIL;
-
-  function isSuperAdmin(user) {
-    if (!user) {
-      try {
-        const stored = localStorage.getItem('gg_user');
-        user = stored ? JSON.parse(stored) : null;
-      } catch (e) {
-        user = null;
-      }
-    }
-    if (!user || !user.email) return false;
-    return user.email.toLowerCase().trim() === SUPER_ADMIN_EMAIL.toLowerCase();
-  }
-  window.isSuperAdmin = isSuperAdmin;
 
   // ── 1. CART MANAGEMENT ──
   const CART_KEY = 'gg_cart';
@@ -135,7 +116,7 @@
     const user = typeof getAuthUser === 'function' ? getAuthUser() : null;
     if (user) {
       user.addresses = list;
-      localStorage.setItem('gg_user', JSON.stringify(user));
+      localStorage.setItem('userProfile', JSON.stringify(user));
 
       if (window.db && user.uid) {
         window.db.collection('users').doc(user.uid).set({
@@ -156,9 +137,6 @@
   function checkAndPromptAddressAfterLogin() {
     const user = typeof getAuthUser === 'function' ? getAuthUser() : null;
     if (!user) return; // Not logged in
-
-    // Super Admin does not need customer delivery prompt
-    if (isSuperAdmin(user)) return;
 
     // Check if customer already has saved addresses
     const addresses = getSavedAddresses();
@@ -934,8 +912,6 @@
 
   // Export public API
   window.GGEcommerce = {
-    SUPER_ADMIN_EMAIL,
-    isSuperAdmin,
     getCart,
     addToCart,
     removeFromCart,

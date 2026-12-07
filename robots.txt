@@ -1,0 +1,7 @@
+# GG Creation - Robots Exclusion
+User-agent: *
+Disallow: /login
+Disallow: /login.html
+Disallow: /stats
+Disallow: /stats.html
+Disallow: /admin.html

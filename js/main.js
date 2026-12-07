@@ -1,33 +1,44 @@
 /**
  * GG CREATOR - MAIN JAVASCRIPT
- * Handles Theme Toggling, Mobile Navigation, Profile Menu, Dynamic Auth State, Route Guard, and Toasts
+ * Handles Theme Toggling, Mobile Navigation, Profile Menu, User Auth State, Route Guard, and Toasts.
+ * Strictly isolated to the normal User session (`userToken` / `userProfile`).
  */
 
-// ═══════════════════════════════════════════════════════════════
-// 🔒 AUTH ROUTE GUARD: ALL WEBSITE PAGES REQUIRE LOGIN
-// Prevents direct URL path bypass without an active session
-// ═══════════════════════════════════════════════════════════════
-(function enforceAuthGuard() {
-  const currentPath = window.location.pathname.toLowerCase();
-  const filename = currentPath.split('/').pop() || 'index.html';
-  
-  // Public pages permitted without login
-  const isAuthPage = filename === 'login.html' || 
-                     filename === 'signup.html' || 
-                     currentPath.endsWith('/login') ||
-                     currentPath.endsWith('/login/') ||
-                     currentPath.endsWith('/login/index.html');
+const GG_API_BASE = (window.location.port === '3000') ? '' : 'http://localhost:3000';
 
-  const user = localStorage.getItem('gg_user');
-
-  if (!isAuthPage && !user) {
-    // Attempting to access protected page without authentication
-    const redirectTarget = encodeURIComponent(filename + window.location.search);
-    window.location.replace('login.html?redirect=' + redirectTarget);
+// ═══════════════════════════════════════════════════════════════
+// USER SESSION SYNC (No forced login gate on public user pages)
+// ═══════════════════════════════════════════════════════════════
+(function syncOptionalUserSession() {
+  if (window.__SKIP_USER_AUTH_GUARD) {
+    return;
   }
+
+  const token = localStorage.getItem('userToken');
+  if (!token) {
+    return;
+  }
+
+  window.__userVerifyPromise = fetch(GG_API_BASE + '/api/user/verify', {
+    headers: { Authorization: 'Bearer ' + token }
+  })
+    .then(res => (res.ok ? res.json() : null))
+    .then(data => {
+      if (!data || !data.authenticated || data.role !== 'user') {
+        localStorage.removeItem('userToken');
+        localStorage.removeItem('userProfile');
+        initAuthState();
+        return null;
+      }
+      if (data.user) {
+        localStorage.setItem('userProfile', JSON.stringify(data.user));
+      }
+      initAuthState();
+      return data.user;
+    })
+    .catch(() => null);
 })();
 
-// Initialize default state
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
   initMobileNav();
@@ -81,15 +92,10 @@ function initMobileNav() {
       navMenu.classList.toggle('open');
       const icon = mobileToggle.querySelector('i');
       if (icon) {
-        if (navMenu.classList.contains('open')) {
-          icon.className = 'fa-solid fa-xmark';
-        } else {
-          icon.className = 'fa-solid fa-bars';
-        }
+        icon.className = navMenu.classList.contains('open') ? 'fa-solid fa-xmark' : 'fa-solid fa-bars';
       }
     });
 
-    // Close on click outside or on a link
     document.addEventListener('click', (e) => {
       if (!navMenu.contains(e.target) && !mobileToggle.contains(e.target)) {
         navMenu.classList.remove('open');
@@ -101,7 +107,7 @@ function initMobileNav() {
 }
 
 /* ==========================================================================
-   PROFILE DROPDOWN & AUTHENTICATION STATE
+   PROFILE DROPDOWN & USER AUTHENTICATION STATE
    ========================================================================== */
 function initProfileDropdown() {
   const profileBtn = document.getElementById('profileAvatarBtn');
@@ -121,12 +127,15 @@ function initProfileDropdown() {
   }
 }
 
-/**
- * Get currently logged-in user object from localStorage
- */
+function getUserToken() {
+  return localStorage.getItem('userToken');
+}
+
 function getAuthUser() {
+  const token = getUserToken();
+  if (!token) return null;
   try {
-    const raw = localStorage.getItem('gg_user');
+    const raw = localStorage.getItem('userProfile');
     return raw ? JSON.parse(raw) : null;
   } catch (err) {
     console.error('Error parsing stored user:', err);
@@ -134,30 +143,23 @@ function getAuthUser() {
   }
 }
 
-/**
- * Store user session in localStorage and update UI
- */
-function setAuthUser(user) {
+function setAuthUser(user, token) {
+  if (token) {
+    localStorage.setItem('userToken', token);
+  }
   if (user) {
-    localStorage.setItem('gg_user', JSON.stringify(user));
+    localStorage.setItem('userProfile', JSON.stringify(user));
   } else {
-    localStorage.removeItem('gg_user');
+    localStorage.removeItem('userToken');
+    localStorage.removeItem('userProfile');
   }
   initAuthState();
   window.dispatchEvent(new CustomEvent('gg_auth_changed', { detail: user }));
 }
 
-const SUPER_ADMIN_EMAIL = 'ggokuljourney2@gmail.com';
-window.SUPER_ADMIN_EMAIL = SUPER_ADMIN_EMAIL;
-
-function isSuperAdmin(user) {
-  if (!user || !user.email) return false;
-  return user.email.toLowerCase().trim() === SUPER_ADMIN_EMAIL.toLowerCase();
-}
-window.isSuperAdmin = isSuperAdmin;
-
 /**
- * Update UI across all pages based on user login state
+ * Update UI across all user pages based on user login state.
+ * Never displays any admin links or admin badges.
  */
 function initAuthState() {
   const user = getAuthUser();
@@ -173,10 +175,8 @@ function initAuthState() {
   const authOnlyEls = document.querySelectorAll('[data-auth-only]');
   const guestOnlyEls = document.querySelectorAll('[data-guest-only]');
 
-  if (user) {
-    // ── USER IS LOGGED IN ──
-    const isSuper = isSuperAdmin(user);
-    const displayName = user.name || (user.email ? user.email.split('@')[0] : 'Creator');
+  if (user && getUserToken()) {
+    const displayName = user.name || (user.email ? user.email.split('@')[0] : 'Maker');
     const displayEmail = user.email || '@GGCreative-x9o';
     const avatarSrc = user.avatar || 'assets/images/avatar.jpg';
 
@@ -184,17 +184,15 @@ function initAuthState() {
     profileWrappers.forEach(wrap => wrap.style.display = 'block');
 
     profileNameEls.forEach(el => {
-      el.innerHTML = isSuper 
-        ? `${displayName} <span style="background:#ef4444; color:#fff; font-size:0.68rem; padding:1px 6px; border-radius:10px; margin-left:4px;">ADMIN</span>`
-        : displayName;
+      el.textContent = displayName;
     });
 
     userTitleEls.forEach(el => {
-      el.textContent = isSuper ? 'Gokul (Super Admin)' : displayName;
+      el.textContent = displayName;
     });
 
     userSubEls.forEach(el => {
-      el.textContent = isSuper ? `${displayEmail} • Super Admin` : displayEmail;
+      el.textContent = displayEmail;
     });
 
     profileAvatarImgs.forEach(img => {
@@ -207,40 +205,16 @@ function initAuthState() {
       btn.onclick = handleLogout;
     });
 
-    // Inject Admin link if Super Admin
-    const profileMenus = document.querySelectorAll('#profileMenuDropdown, .profile-menu');
-    profileMenus.forEach(menu => {
-      menu.querySelectorAll('.dynamic-role-link').forEach(l => l.remove());
-
-      if (isSuper) {
-        const adminLink = document.createElement('a');
-        adminLink.href = 'admin.html';
-        adminLink.className = 'profile-menu-item dynamic-role-link';
-        adminLink.style.color = '#f59e0b';
-        adminLink.style.fontWeight = '700';
-        adminLink.innerHTML = '<i class="fa-solid fa-gauge-high"></i> Super Admin Hub';
-        menu.insertBefore(adminLink, menu.children[2] || null);
-      }
-    });
-
     guestBanners.forEach(b => b.style.display = 'none');
     authOnlyEls.forEach(el => el.style.display = '');
     guestOnlyEls.forEach(el => el.style.display = 'none');
 
-    // Update Profile page personalized greeting if present
     const profileGreeting = document.getElementById('userGreetingName');
     if (profileGreeting) profileGreeting.textContent = displayName;
-
   } else {
-    // ── USER IS LOGGED OUT (GUEST) ──
     navLoginBtns.forEach(btn => btn.style.display = 'inline-flex');
-
     profileWrappers.forEach(wrap => {
-      if (document.querySelector('.nav-login-btn, #navLoginBtn')) {
-        wrap.style.display = 'none';
-      } else {
-        wrap.style.display = 'block';
-      }
+      wrap.style.display = document.querySelector('.nav-login-btn, #navLoginBtn') ? 'none' : 'block';
     });
 
     profileNameEls.forEach(el => { el.textContent = 'Guest'; });
@@ -250,9 +224,6 @@ function initAuthState() {
     dropdownLoginItems.forEach(item => item.style.display = 'flex');
     logoutBtns.forEach(btn => btn.style.display = 'none');
 
-    // Remove any dynamic links
-    document.querySelectorAll('.dynamic-role-link').forEach(l => l.remove());
-
     guestBanners.forEach(b => b.style.display = 'flex');
     authOnlyEls.forEach(el => el.style.display = 'none');
     guestOnlyEls.forEach(el => el.style.display = '');
@@ -260,30 +231,43 @@ function initAuthState() {
 }
 
 /**
- * Handle user logout with smooth toast and redirect
+ * Handle USER logout only — clears userToken & userProfile without touching adminToken.
  */
-function handleLogout(e) {
+async function handleLogout(e) {
   if (e) e.preventDefault();
-  localStorage.removeItem('gg_user');
+  const token = localStorage.getItem('userToken');
+  try {
+    await fetch(GG_API_BASE + '/api/user/logout', {
+      method: 'POST',
+      headers: token ? { Authorization: 'Bearer ' + token } : {}
+    });
+  } catch (err) {
+    // Proceed with client cleanup even if network fails
+  }
+  localStorage.removeItem('userToken');
+  localStorage.removeItem('userProfile');
   showToast('Logged out successfully', 'info');
   initAuthState();
-
-  setTimeout(() => {
-    window.location.replace('login.html');
-  }, 400);
 }
 
 /**
- * Utility to extract redirect URL from query string
+ * Extract safe redirect URL for normal user pages (never redirects to admin pages).
  */
 function getRedirectParam(defaultUrl = 'index.html') {
   const params = new URLSearchParams(window.location.search);
   const redirect = params.get('redirect');
   if (redirect) {
     try {
-      const decoded = decodeURIComponent(redirect);
-      // Validate relative path or safe destination
-      if (decoded.startsWith('http') || decoded.endsWith('.html') || decoded.includes('/')) {
+      const decoded = decodeURIComponent(redirect).trim();
+      const lower = decoded.toLowerCase();
+      if (
+        decoded &&
+        !lower.includes('admin') &&
+        !lower.includes('stats') &&
+        !lower.startsWith('http') &&
+        !lower.startsWith('//') &&
+        (decoded.endsWith('.html') || decoded.includes('/'))
+      ) {
         return decoded;
       }
     } catch (e) {
@@ -307,7 +291,7 @@ function showToast(message, type = 'success') {
 
   const toast = document.createElement('div');
   toast.className = 'toast';
-  
+
   let iconClass = 'fa-solid fa-circle-check';
   if (type === 'info') iconClass = 'fa-solid fa-circle-info';
   if (type === 'error') iconClass = 'fa-solid fa-triangle-exclamation';
@@ -327,7 +311,6 @@ function showToast(message, type = 'success') {
   }, 3200);
 }
 
-// Global helper for opening external links or copy
 function copyText(text, successMsg = 'Copied to clipboard!') {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(() => {
@@ -339,4 +322,3 @@ function copyText(text, successMsg = 'Copied to clipboard!') {
     showToast(text, 'info');
   }
 }
-

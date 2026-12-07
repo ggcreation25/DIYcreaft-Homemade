@@ -12,7 +12,6 @@
     login: document.getElementById('loginCard'),
     signup: document.getElementById('signupCard'),
     forgot: document.getElementById('forgotCard'),
-    otpLogin: document.getElementById('otpLoginCard'),
   };
 
   const successOverlay = document.getElementById('successOverlay');
@@ -22,8 +21,7 @@
   // In-memory OTP storage: { type: { code, email, expiresAt } }
   const activeOtps = {
     signup: null,
-    forgot: null,
-    otpLogin: null
+    forgot: null
   };
 
   // Helper: check if Firebase is configured
@@ -65,9 +63,6 @@
   document.getElementById('goForgotPassword').addEventListener('click', () => showCard('forgot'));
   document.getElementById('goLoginFromForgot').addEventListener('click', () => showCard('login'));
   document.getElementById('forgotBack').addEventListener('click', () => showCard('login'));
-  document.getElementById('goOtpLogin').addEventListener('click', () => showCard('otpLogin'));
-  document.getElementById('otpLoginBack').addEventListener('click', () => showCard('login'));
-  document.getElementById('goLoginFromOtp').addEventListener('click', () => showCard('login'));
 
   // ── Validation Helpers ──
   function isValidEmail(email) {
@@ -214,7 +209,6 @@
 
   setupOtpInputs('signupOtpInputs');
   setupOtpInputs('forgotOtpInputs');
-  setupOtpInputs('otpLoginOtpInputs');
 
   function getOtpValue(containerId) {
     const boxes = document.getElementById(containerId).querySelectorAll('.otp-box');
@@ -318,16 +312,6 @@
     generateAndSendOtp('forgot', email, '', 'forgotSendOtp', 'forgotOtpTimer', 'forgotEmailGroup', 'forgotEmailError');
   });
 
-  document.getElementById('otpLoginSendOtp').addEventListener('click', function () {
-    const email = document.getElementById('otpLoginEmail').value.trim();
-    if (!isValidEmail(email)) {
-      setError('otpLoginEmailGroup', 'otpLoginEmailError', 'Enter a valid email to receive OTP');
-      return;
-    }
-    clearError('otpLoginEmailGroup', 'otpLoginEmailError');
-    generateAndSendOtp('otpLogin', email, '', 'otpLoginSendOtp', 'otpLoginOtpTimer', 'otpLoginEmailGroup', 'otpLoginEmailError');
-  });
-
   // ── Show Success ──
   function showSuccess(title, message) {
     successTitle.textContent = title;
@@ -344,7 +328,7 @@
 
   document.getElementById('successDismiss').addEventListener('click', () => {
     successOverlay.classList.remove('active');
-    window.location.href = '../profile.html';
+    window.location.href = '../index.html';
   });
 
   function setBtnLoading(btnId, loading) {
@@ -395,55 +379,26 @@
     setBtnLoading('loginSubmitBtn', true);
 
     try {
-      if (isFirebaseConfigured() && window.auth) {
-        const userCredential = await window.auth.signInWithEmailAndPassword(email, password);
-        const user = userCredential.user;
-        let displayName = user.displayName || name;
-        let userObj = {
-          uid: user.uid,
-          name: displayName,
-          email: email,
-          avatar: 'assets/images/avatar.jpg',
-          role: 'Creator Member'
-        };
+      const res = await fetch('/api/user/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json().catch(() => ({}));
+      setBtnLoading('loginSubmitBtn', false);
 
-        // Fetch live user document from Cloud Firestore
-        if (window.db) {
-          try {
-            const docSnap = await window.db.collection('users').doc(user.uid).get();
-            if (docSnap.exists) {
-              userObj = { ...userObj, ...docSnap.data() };
-              displayName = userObj.name || displayName;
-            } else {
-              // Create missing user doc in Firestore
-              await window.db.collection('users').doc(user.uid).set({
-                ...userObj,
-                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-              }, { merge: true });
-            }
-            await window.db.collection('users').doc(user.uid).update({
-              lastLoginAt: firebase.firestore.FieldValue.serverTimestamp()
-            }).catch(() => {});
-          } catch (dbErr) {
-            console.warn('Firestore sync notice in login/index.js:', dbErr.message);
-          }
-        }
-
-        localStorage.setItem('gg_user', JSON.stringify(userObj));
-        setBtnLoading('loginSubmitBtn', false);
-        showSuccess('Welcome Back!', `Signed in successfully as ${displayName}.`);
-      } else {
-        setBtnLoading('loginSubmitBtn', false);
-        setError('loginEmailGroup', 'loginEmailError', 'Firebase service is unavailable. Please check your network connection.');
+      if (!res.ok || !data.token) {
+        setError('loginPasswordGroup', 'loginPasswordError', data.error || 'Invalid email or password');
+        return;
       }
+
+      const displayName = (data.user && data.user.name) || name;
+      localStorage.setItem('userToken', data.token);
+      localStorage.setItem('userProfile', JSON.stringify(data.user || { name: displayName, email }));
+      showSuccess('Welcome Back!', `Signed in successfully as ${displayName}.`);
     } catch (err) {
       setBtnLoading('loginSubmitBtn', false);
-      if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
-        setError('loginPasswordGroup', 'loginPasswordError', 'Invalid email or password');
-      } else {
-        setError('loginEmailGroup', 'loginEmailError', err.message || 'Login failed. Please try again.');
-      }
+      setError('loginEmailGroup', 'loginEmailError', 'Unable to reach authentication server. Please try again.');
     }
   });
 
@@ -509,54 +464,26 @@
     setBtnLoading('signupSubmitBtn', true);
 
     try {
-      if (isFirebaseConfigured() && window.auth) {
-        // 1. Create User in Firebase Auth
-        const userCredential = await window.auth.createUserWithEmailAndPassword(email, password);
-        const user = userCredential.user;
+      const res = await fetch('/api/user/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password })
+      });
+      const data = await res.json().catch(() => ({}));
+      setBtnLoading('signupSubmitBtn', false);
 
-        // 2. Update display name
-        await user.updateProfile({ displayName: name });
-
-        // 3. Save user document in Firestore
-        if (window.db) {
-          await window.db.collection('users').doc(user.uid).set({
-            uid: user.uid,
-            name: name,
-            email: email,
-            avatar: 'assets/images/avatar.jpg',
-            role: 'Community Maker',
-            handle: '@' + name.toLowerCase().replace(/[^a-z0-9]/g, ''),
-            bio: 'Maker and DIY enthusiast at GG Creation',
-            emailVerified: true,
-            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          }, { merge: true });
-        }
-
-        const userObj = {
-          uid: user.uid,
-          name: name,
-          email: email,
-          avatar: 'assets/images/avatar.jpg',
-          role: 'Community Maker',
-          handle: '@' + name.toLowerCase().replace(/[^a-z0-9]/g, ''),
-          bio: 'Maker and DIY enthusiast at GG Creation'
-        };
-        localStorage.setItem('gg_user', JSON.stringify(userObj));
-        activeOtps.signup = null; // consume OTP
-        setBtnLoading('signupSubmitBtn', false);
-        showSuccess('Account Created!', `Welcome, ${name}! Your account has been registered and verified in Firebase.`);
-      } else {
-        setBtnLoading('signupSubmitBtn', false);
-        setError('signupEmailGroup', 'signupEmailError', 'Firebase service is unavailable. Please check your network connection.');
+      if (!res.ok || !data.token) {
+        setError('signupEmailGroup', 'signupEmailError', data.error || 'Signup failed.');
+        return;
       }
+
+      localStorage.setItem('userToken', data.token);
+      localStorage.setItem('userProfile', JSON.stringify(data.user || { name, email }));
+      activeOtps.signup = null; // consume OTP
+      showSuccess('Account Created!', `Welcome, ${name}! Your account has been registered.`);
     } catch (err) {
       setBtnLoading('signupSubmitBtn', false);
-      if (err.code === 'auth/email-already-in-use') {
-        setError('signupEmailGroup', 'signupEmailError', 'This email is already registered. Please sign in.');
-      } else {
-        setError('signupEmailGroup', 'signupEmailError', err.message || 'Signup failed.');
-      }
+      setError('signupEmailGroup', 'signupEmailError', 'Unable to reach authentication server.');
     }
   });
 
@@ -633,75 +560,6 @@
     } catch (err) {
       setBtnLoading('forgotSubmitBtn', false);
       setError('forgotEmailGroup', 'forgotEmailError', err.message || 'Failed to reset password.');
-    }
-  });
-
-  // ═══════════════════════════════════════════════════════
-  //  4. OTP LOGIN FORM SUBMIT (Verify OTP -> Sign in)
-  // ═══════════════════════════════════════════════════════
-  document.getElementById('otpLoginForm').addEventListener('submit', async function (e) {
-    e.preventDefault();
-    clearAllErrors('otpLogin', ['Email', 'Otp']);
-
-    const email = document.getElementById('otpLoginEmail').value.trim();
-    const otp = getOtpValue('otpLoginOtpInputs');
-    let valid = true;
-
-    if (!email) {
-      setError('otpLoginEmailGroup', 'otpLoginEmailError', 'Please enter your email');
-      valid = false;
-    } else if (!isValidEmail(email)) {
-      setError('otpLoginEmailGroup', 'otpLoginEmailError', 'Enter a valid email address');
-      valid = false;
-    }
-
-    // Verify OTP
-    const storedOtp = activeOtps.otpLogin;
-    if (!storedOtp) {
-      setError('otpLoginOtpSection', 'otpLoginOtpError', 'Please click "Send OTP" to receive verification code');
-      valid = false;
-    } else if (storedOtp.email !== email.toLowerCase()) {
-      setError('otpLoginOtpSection', 'otpLoginOtpError', 'OTP was sent to a different email. Please resend.');
-      valid = false;
-    } else if (Date.now() > storedOtp.expiresAt) {
-      setError('otpLoginOtpSection', 'otpLoginOtpError', 'OTP has expired. Please request a new one.');
-      valid = false;
-    } else if (otp !== storedOtp.code) {
-      setError('otpLoginOtpSection', 'otpLoginOtpError', 'Invalid OTP code. Please check your email.');
-      valid = false;
-    }
-
-    if (!valid) return;
-
-    try {
-      let displayName = email.split('@')[0];
-      displayName = displayName.charAt(0).toUpperCase() + displayName.slice(1);
-      let userObj = {
-        name: displayName,
-        email: email,
-        avatar: 'assets/images/avatar.jpg',
-        role: 'Community Maker',
-        loginMethod: 'email_otp'
-      };
-
-      if (window.db) {
-        try {
-          const userSnap = await window.db.collection('users').where('email', '==', email).limit(1).get();
-          if (!userSnap.empty) {
-            userObj = { ...userObj, ...userSnap.docs[0].data() };
-          }
-        } catch (dbErr) {
-          console.warn('Firestore OTP login user fetch note:', dbErr.message);
-        }
-      }
-
-      localStorage.setItem('gg_user', JSON.stringify(userObj));
-      activeOtps.otpLogin = null;
-      setBtnLoading('otpLoginSubmitBtn', false);
-      showSuccess('Logged In Successfully!', `You have been verified and logged in via OTP (${email}).`);
-    } catch (err) {
-      setBtnLoading('otpLoginSubmitBtn', false);
-      setError('otpLoginEmailGroup', 'otpLoginEmailError', err.message || 'OTP Login failed.');
     }
   });
 

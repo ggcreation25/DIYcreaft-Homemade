@@ -2143,36 +2143,6 @@ button, input, select, textarea {
   padding: 0 14px;
 }
 
-/* Google Sign-in Button */
-.btn-google-login {
-  width: 100%;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  color: var(--text-primary);
-  padding: 11px 18px;
-  border-radius: var(--radius-full);
-  font-weight: 600;
-  font-size: 0.92rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  cursor: pointer;
-  transition: var(--transition);
-}
-
-.btn-google-login:hover {
-  background: var(--bg-card-hover);
-  border-color: var(--border-light);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-sm);
-}
-
-.google-icon-svg {
-  width: 18px;
-  height: 18px;
-}
-
 /* Already Logged In Card Banner */
 .already-logged-in-box {
   background: var(--bg-secondary);
@@ -2234,34 +2204,6 @@ button, input, select, textarea {
 
 .form-group.has-error .form-error-msg {
   display: block;
-}
-
-/* OTP Digits Row */
-.otp-input-row {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-  margin: 16px 0;
-}
-
-.otp-box-digit {
-  width: 44px;
-  height: 52px;
-  text-align: center;
-  font-size: 1.4rem;
-  font-weight: 700;
-  font-family: var(--font-mono);
-  background: var(--bg-input);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-  outline: none;
-  transition: var(--transition);
-}
-
-.otp-box-digit:focus {
-  border-color: var(--accent-red);
-  box-shadow: 0 0 0 3px var(--accent-red-subtle);
 }
 
 /* Bottom Back Link */

@@ -256,81 +256,36 @@
       submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Creating Account...';
       submitBtn.disabled = true;
 
-      // Real Firebase account creation & Firestore user document write
-      if (typeof firebase !== 'undefined' && window.auth) {
-        try {
-          const cred = await window.auth.createUserWithEmailAndPassword(email, password);
-          const fbUser = cred.user;
-          if (fbUser) {
-            await fbUser.updateProfile({ displayName: name }).catch(() => {});
-          }
+      try {
+        const apiBase = (window.location.port === '3000') ? '' : 'http://localhost:3000';
+        const res = await fetch(apiBase + '/api/user/signup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, phone, email, password })
+        });
+        const data = await res.json().catch(() => ({}));
 
-          const isSuper = email && email.toLowerCase().trim() === 'ggokuljourney2@gmail.com';
-          const newUser = {
-            uid: fbUser.uid,
-            name: name,
-            email: email,
-            phone: phone,
-            avatar: 'assets/images/avatar.jpg',
-            role: isSuper ? 'super_admin' : 'customer',
-            isSuperAdmin: isSuper,
-            addresses: [],
-            handle: '@' + name.toLowerCase().replace(/[^a-z0-9]/g, ''),
-            bio: isSuper ? 'Super Administrator of GG Creation' : 'Customer at GG Creation Store',
-            joinDate: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
-            loginMethod: 'firebase_email_password',
-            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          };
-
-          // Write document to Cloud Firestore
-          if (window.db) {
-            try {
-              await window.db.collection('users').doc(fbUser.uid).set(newUser, { merge: true });
-              console.log('User document saved to Cloud Firestore successfully.');
-            } catch (dbErr) {
-              console.warn('Firestore user write note:', dbErr.message);
-            }
-          }
-
-          setAuthUser(newUser);
-          showToast(`Welcome ${name}! Your account has been created.`, 'success');
-
-          const targetUrl = isSuper ? 'admin.html' : getRedirectParam('products.html');
-          setTimeout(() => {
-            window.location.href = targetUrl;
-          }, 600);
-          return;
-
-        } catch (fbErr) {
-          console.error('Firebase Auth error:', fbErr);
+        if (!res.ok || !data.token) {
           submitBtn.innerHTML = '<i class="fa-solid fa-user-check"></i> Create Account';
           submitBtn.disabled = false;
-
-          if (fbErr.code === 'auth/email-already-in-use') {
+          if (res.status === 409) {
             document.getElementById('signupEmailGroup').classList.add('has-error');
-            showToast('An account with this email already exists! Please sign in.', 'error');
-            return;
-          } else if (fbErr.code === 'auth/weak-password') {
-            document.getElementById('signupPasswordGroup').classList.add('has-error');
-            showToast('Password is too weak. Please use at least 6 characters.', 'error');
-            return;
-          } else if (fbErr.code === 'auth/invalid-email') {
-            document.getElementById('signupEmailGroup').classList.add('has-error');
-            showToast('Please enter a valid email address.', 'error');
-            return;
-          } else if (fbErr.code === 'auth/operation-not-allowed') {
-            showToast('Email/Password sign-in is disabled in Firebase Console! Please enable it in Authentication.', 'error');
-            return;
-          } else {
-            showToast(fbErr.message || 'Account registration failed.', 'error');
-            return;
           }
+          showToast(data.error || 'Account registration failed.', 'error');
+          return;
         }
-      } else {
+
+        setAuthUser(data.user, data.token);
+        showToast(`Welcome ${name}! Your account has been created.`, 'success');
+
+        const targetUrl = getRedirectParam('index.html');
+        setTimeout(() => {
+          window.location.href = targetUrl;
+        }, 500);
+      } catch (err) {
         submitBtn.innerHTML = '<i class="fa-solid fa-user-check"></i> Create Account';
         submitBtn.disabled = false;
-        showToast('Firebase connection is not available. Please check your internet connection.', 'error');
+        showToast('Unable to reach authentication server. Please try again.', 'error');
       }
     }
   </script>
