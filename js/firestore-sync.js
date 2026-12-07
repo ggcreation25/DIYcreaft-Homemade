@@ -20,7 +20,7 @@
     subscribersCount: 34900,
     videoCount: '18+ Videos',
     bio: 'I am making some product for homemade and make a new product and implementation the product.',
-    url: 'https://youtube.com/@ggcreative-x9o?si=3LtZbnrBawQbGshe',
+    url: 'https://www.youtube.com/@GGCreative-x9o',
     location: 'Tamil Nadu, India',
     creatorSince: '2022',
     avatar: 'assets/images/avatar.jpg',
